@@ -1,0 +1,102 @@
+
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Prince Style</title>
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand"><div class="logo">PS</div><h1>Prince Style — Admin</h1></div>
+      <nav><a href="/">View Store</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <h2>নতুন প্রোডাক্ট যোগ করুন</h2>
+      <form id="productForm">
+        <input name="title" placeholder="প্রোডাক্ট নাম" required>
+        <input name="price" placeholder="দাম" type="number" step="0.01" required>
+        <input name="category" placeholder="ক্যাটাগরি">
+        <input name="stock" placeholder="স্টক" type="number" value="10">
+        <textarea name="description" placeholder="বিবরণ"></textarea>
+        <label>Image: <input type="file" name="image" accept="image/*"></label>
+        <button type="submit">Add Product</button>
+        <div id="msg"></div>
+      </form>
+    </section>
+
+    <section style="margin-top:24px">
+      <h2>Products</h2>
+      <div id="adminList" class="grid"></div>
+    </section>
+  </main>
+
+<script>
+const api = '/api';
+
+async function fetchProducts(){
+  const res = await fetch(api + '/products');
+  const data = await res.json();
+  const grid = document.getElementById('productGrid');
+  const adminList = document.getElementById('adminList');
+  grid && (grid.innerHTML = '');
+  adminList.innerHTML = '';
+  data.forEach(p=>{
+    // customer card
+    if(grid){
+      const c = document.createElement('div'); c.className='card';
+      c.innerHTML = `<img src="${p.image||'/placeholder-product.jpg'}"><h3>${p.title}</h3><div class="price">৳${p.price}</div>`;
+      grid.appendChild(c);
+    }
+    // admin card
+    const a = document.createElement('div'); a.className='card';
+    a.innerHTML = `<img src="${p.image||'/placeholder-product.jpg'}"><h3>${p.title}</h3>
+      <div class="small">${p.description||''}</div>
+      <div class="price">৳${p.price}</div>
+      <div style="margin-top:8px">
+        <button onclick="editProduct(${p.id})">Edit</button>
+        <button onclick="deleteProduct(${p.id})">Delete</button>
+      </div>`;
+    adminList.appendChild(a);
+  });
+}
+
+document.getElementById('productForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const res = await fetch(api + '/product', { method: 'POST', body: f });
+  if(res.ok){
+    document.getElementById('msg').textContent = 'Product added';
+    e.target.reset();
+    fetchProducts();
+  } else {
+    document.getElementById('msg').textContent = 'Error adding product';
+  }
+});
+
+async function deleteProduct(id){
+  if(!confirm('Are you sure?')) return;
+  const res = await fetch(api + '/product/' + id, { method: 'DELETE' });
+  if(res.ok) fetchProducts();
+}
+
+function editProduct(id){
+  // basic edit prompt UI for simplicity
+  const title = prompt('New title');
+  if(title===null) return;
+  const price = prompt('New price');
+  const fd = new FormData();
+  fd.append('title', title);
+  fd.append('price', price);
+  fetch(api + '/product/' + id, { method: 'PUT', body: fd }).then(r=>{ if(r.ok) fetchProducts(); });
+}
+
+fetchProducts();
+</script>
+</body>
+</html>
